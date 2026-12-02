@@ -315,6 +315,13 @@ textarea{resize:vertical;min-height:70px}
 const C=window.YALYNKA||{};
 const $=id=>document.getElementById(id);
 const CLASSES=['5','6','7','8','9','10','11'];
+const PRIMARY=['1','2','3','4'];               /* молодша школа: окрема ялинка «Молодша школа» */
+const ALLK=[...PRIMARY,...CLASSES];
+const viewOf=k=>PRIMARY.includes(k)?'ms':k;    /* на якій ялинці висить прикраса учня цього класу */
+const hashOf=v=>v==='all'?'all':v==='ms'?'molodsha':'klas-'+v;
+const viewName=v=>v==='all'?'Весь ліцей':v==='ms'?'Молодша школа':v+' клас';
+const viewTitle=v=>v==='all'?'Ялинка ЯСНО':v==='ms'?'Ялинка молодшої школи':`Ялинка ${v} класу`;
+const klasOpts=()=>'<option value="">—</option><optgroup label="Молодша школа">'+PRIMARY.map(k=>`<option value="${k}">${k}</option>`).join('')+'</optgroup><optgroup label="5–11 класи">'+CLASSES.map(k=>`<option value="${k}">${k}</option>`).join('')+'</optgroup>';
 function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const plural=(n,a,b,c)=>{const m=n%10,h=n%100;return m===1&&h!==11?a:m>=2&&m<=4&&(h<12||h>14)?b:c};
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -580,8 +587,8 @@ const saveMine=()=>{try{localStorage.setItem('yalynka-mine',JSON.stringify(mine)
 const fbCache={};
 function clean(o){
   const shape=SH[o.shape]||o.shape==='garland'?o.shape:'ball';
-  const kraw=String(o.klas||'').trim().toLowerCase(),tm=kraw.match(/^t-(all|\d+)$/),teacher=!!(tm&&(tm[1]==='all'||CLASSES.includes(tm[1])));
-  const it={klas:teacher?'':CLASSES.includes(kraw)?kraw:'',teacher,target:teacher?tm[1]:'',name:String(o.name||'').trim().slice(0,teacher?40:30)||(teacher?'Учитель':'Учень'),
+  const kraw=String(o.klas||'').trim().toLowerCase(),tm=kraw.match(/^t-(all|ms|\d+)$/),teacher=!!(tm&&(tm[1]==='all'||tm[1]==='ms'||CLASSES.includes(tm[1])));
+  const it={klas:teacher?'':ALLK.includes(kraw)?kraw:'',teacher,target:teacher?tm[1]:'',name:String(o.name||'').trim().slice(0,teacher?40:30)||(teacher?'Учитель':'Учень'),
     shape,wish:String(o.wish||'').trim().slice(0,teacher?300:120),code:String(o.code||'').trim().slice(0,16),img:String(o.img||'').trim()};
   it.bad=isBad(it.name+' '+it.wish);
   let h=0;for(const ch of it.code+it.name)h=h*31+ch.charCodeAt(0)|0;
@@ -597,7 +604,7 @@ function demoItems(){
   const N=['Оля','Максим','Софія','Артем','Дарина','Тимур','Злата','Назар','Вероніка','Богдан','Мирослава','Іван','Аліна','Данило','Ярина','Марко','Катя','Остап','Соломія','Захар','Єва','Роман','Христина','Влад','Діана','Петро','Уляна','Михайло','Тарас','Олеся','Маргарита','Ілля'];
   const W=['Більше снігу і довгих канікул','Нових друзів у класі','Миру Україні','Скласти всі контрольні на 12','Щоб усі рідні були здорові','Вивчити англійську','Побачити однокласників наживо','Теплих вечорів з родиною','Щоб мрії збувалися',''];
   const r=rng(3);
-  return demoCache=N.map((n,i)=>{const kl=CLASSES[Math.floor(r()*7)],w=W[Math.floor(r()*W.length)];
+  return demoCache=N.map((n,i)=>{const kl=ALLK[Math.floor(r()*ALLK.length)],w=W[Math.floor(r()*W.length)];
     if(i%8===3)return clean({name:n,klas:kl,shape:'garland',img:randomGarland(500+i),wish:w,code:'demo'+i});
     const d=randomDesign(100+i*13);if(r()<.25)d.text=n[0];return clean({name:n,klas:kl,shape:d.shape,img:toImg(d),wish:w,code:'demo'+i})})
   .concat([['Олена Петрівна','all','Дорогі учні! Нехай новий рік буде щедрим на відкриття, добрих друзів і сміливі мрії. Пишаюся кожним із вас!'],
@@ -648,7 +655,7 @@ function allItems(){const base=demo?demoItems():sheetItems,codes=new Set(base.ma
   const list=base.concat(mine.filter(m=>!m.seen&&!codes.has(m.code)).map(clean)).filter(i=>!i.bad);
   if(autoActive()){const need=(+C.goal)-list.filter(i=>!i.teacher).length;for(let i=0;i<need;i++)list.push(autoItem(i))}
   return list}
-function readView(){const h=location.hash.slice(1),m=h.match(/^klas-(\d+)$/);view=m&&CLASSES.includes(m[1])?m[1]:'all'}
+function readView(){const h=location.hash.slice(1),m=h.match(/^klas-(\d+)$/);view=h==='molodsha'?'ms':m&&CLASSES.includes(m[1])?m[1]:'all'}
 const shapeLabel=s=>s==='garland'?'Гірлянда':SH[s].n;
 const escH=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const GIFTC=[['#b3122e','#e2b04a'],['#1f6b45','#f4efe2'],['#e2b04a','#b3122e'],['#1b2f6a','#e2b04a'],['#f4efe2','#c41e3a'],['#7a1020','#e2b04a'],['#22bccb','#ffffff'],['#6c3fc4','#ffe066']];
@@ -662,14 +669,14 @@ function giftSVG(w,h,col,rib,tag){
 }
 function render(){
   const all=allItems(),studs=all.filter(i=>!i.teacher),tchs=all.filter(i=>i.teacher);
-  const sv=view==='all'?studs:studs.filter(i=>i.klas===view),tv=view==='all'?tchs:tchs.filter(i=>i.target==='all'||i.target===view);
+  const sv=view==='all'?studs:studs.filter(i=>viewOf(i.klas)===view),tv=view==='all'?tchs:tchs.filter(i=>i.target==='all'||i.target===view);
   items=sv.concat(tv);
-  const cnt=k=>k==='all'?studs.length:studs.filter(i=>i.klas===k).length;
-  $('tabs').innerHTML=['all',...CLASSES].map(k=>`<a href="#${k==='all'?'all':'klas-'+k}"${k===view?' aria-current="page"':''}>${k==='all'?'Весь ліцей':k+' клас'} <span>${cnt(k)}</span></a>`).join('');
-  const t=view==='all'?'Ялинка ЯСНО':`Ялинка ${view} класу`;$('title').textContent=t;if(!document.body.classList.contains('show'))document.title=t;
+  const cnt=k=>k==='all'?studs.length:studs.filter(i=>viewOf(i.klas)===k).length;
+  $('tabs').innerHTML=['all','ms',...CLASSES].map(k=>`<a href="#${hashOf(k)}"${k===view?' aria-current="page"':''}>${viewName(k)} <span>${cnt(k)}</span></a>`).join('');
+  const t=viewTitle(view);$('title').textContent=t;if(!document.body.classList.contains('show'))document.title=t;
   const n=sv.length;
   $('count').textContent=(n?`На ялинці ${n} ${plural(n,'прикраса','прикраси','прикрас')}`:'Ялинка ще чекає на перші прикраси. Стань першим!')+(tv.length?` · під ялинкою ${tv.length} ${plural(tv.length,'подарунок','подарунки','подарунків')} від учителів`:'');
-  $('note').textContent=view==='all'?'Тут усі прикраси ліцею разом. Обери свій клас угорі, щоб побачити ялинку класу.':'Усі прикраси цієї ялинки автоматично з’являються і на спільній ялинці «Весь ліцей».';
+  $('note').textContent=view==='all'?'Тут усі прикраси ліцею разом. Обери свій клас або «Молодша школа» угорі, щоб побачити свою ялинку.':'Усі прикраси цієї ялинки автоматично з’являються і на спільній ялинці «Весь ліцей».';
   /* вогники ростуть разом з кількістю прикрас усього ліцею */
   const goal=+C.goal||0,frac=goal?Math.min(1,studs.length/goal):1,lit=Math.round(40+(LIGHTS.length-40)*frac);
   paintLights(lit);
@@ -697,7 +704,7 @@ function render(){
   drawn=new Set(items.map(i=>i.code));first=false;
   $('tree').querySelectorAll('.o').forEach(el=>{const it=items[+el.dataset.i];el.setAttribute('aria-label',`${shapeLabel(it.shape)} від ${it.name}${it.wish?': '+it.wish:''}`)});
   hideTip();
-  if(!$('klas').dataset.touched&&view!=='all'&&!teacher)$('klas').value=view;
+  if(!$('klas').dataset.touched&&view!=='all'&&view!=='ms'&&!roleT)$('klas').value=view;
   $('mineBtn').hidden=!mine.some(m=>!String(m.klas).startsWith('t-'));
   $('fillBtn').hidden=!(teacher&&goal&&frac<1&&!autoActive());
 }
@@ -801,7 +808,7 @@ $('studio').addEventListener('mousedown',e=>{if(e.target.id==='studio')closeStud
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('studio').classList.contains('on'))closeStudio()});
 new IntersectionObserver(([en])=>$('open2').classList.toggle('on',!en.isIntersecting)).observe($('open1'));
 
-$('klas').innerHTML='<option value="">—</option>'+CLASSES.map(k=>`<option value="${k}">${k}</option>`).join('');
+$('klas').innerHTML=klasOpts();
 $('klas').addEventListener('change',()=>{$('klas').dataset.touched=1});
 $('wish').addEventListener('input',()=>{$('wc').textContent=$('wish').value.length});
 const msg=(t,ok)=>{$('msg').textContent=t;$('msg').className='msg '+(ok?'ok':'err')};
@@ -832,8 +839,8 @@ $('form').addEventListener('submit',async e=>{
   msg('',true);$('go').disabled=false;$('name').value='';$('wish').value='';$('wc').textContent='0';
   des={shape:des.shape,base:des.base,ops:[],text:'',rib:des.rib};$('txt').value='';hist=[];
   closeStudio();
-  const kk=isT?(kv==='all'?view:kv):klas;
-  if(view!=='all'&&view!==kk)location.hash='klas-'+kk;else render();
+  const kk=isT?(kv==='all'?view:kv):viewOf(klas);
+  if(view!=='all'&&view!==kk)location.hash=hashOf(kk);else render();
   $('status').textContent=demo?'Демо-режим: твою прикрасу видно лише тобі.':'';
   const el=[...tree.querySelectorAll('.o,.tg')].find(o=>items[+o.dataset.i]?.code===it.code);
   el?.scrollIntoView({behavior:reduced?'auto':'smooth',block:'center'});
@@ -849,8 +856,9 @@ function setRole(t){
   $('stT').textContent=t?'Подарунок для учнів':'Майстерня прикрас';
   $('nameL').textContent=t?'Ваше ім’я та по батькові':'Ім’я';$('name').placeholder=t?'Наприклад, Олена Петрівна':'Наприклад, Софія';$('name').maxLength=t?40:30;
   $('klasL').textContent=t?'Для кого':'Клас';
-  $('klas').innerHTML=t?'<option value="all">Усім класам</option>'+CLASSES.map(k=>`<option value="${k}">${k} клас</option>`).join(''):'<option value="">—</option>'+CLASSES.map(k=>`<option value="${k}">${k}</option>`).join('');
-  if(!t&&view!=='all')$('klas').value=view;
+  $('klas').innerHTML=t?'<option value="all">Усім класам</option><option value="ms">Молодшій школі</option>'+CLASSES.map(k=>`<option value="${k}">${k} клас</option>`).join(''):klasOpts();
+  if(!t&&view!=='all'&&view!=='ms')$('klas').value=view;
+  if(t&&view!=='all')$('klas').value=view;
   $('wishL').textContent=t?'Побажання для учнів':'Побажання на новий рік';$('wish').maxLength=t?300:120;$('wmax').textContent=t?300:120;
   $('wish').placeholder=t?'Ваші теплі слова для учнів':'Чого ти бажаєш собі, класу чи всім нам?';
   $('go').textContent=t?'Покласти подарунок під ялинку':'Повісити на ялинку';
@@ -875,7 +883,7 @@ function openGift(it){
   let h=0;for(const ch of it.code)h=h*31+ch.charCodeAt(0)|0;const c=GIFTC[Math.abs(h)%GIFTC.length];
   $('gbox').classList.remove('open');$('gcard').classList.remove('open-c');
   $('gbox').innerHTML=`<defs><radialGradient id="gsh"><stop offset="0" stop-color="#fff3c4" stop-opacity=".95"/><stop offset="1" stop-color="#ffd36b" stop-opacity="0"/></radialGradient></defs><circle class="shine" cx="110" cy="80" r="90" fill="url(#gsh)"/><g transform="translate(110 190)">${giftSVG(150,112,c[0],c[1],'').replace('class="lidg"','class="lid"')}</g>`;
-  $('gFor').textContent=it.target==='all'?'Для всіх учнів ліцею':`Для ${it.target} класу`;
+  $('gFor').textContent=it.target==='all'?'Для всіх учнів ліцею':it.target==='ms'?'Для молодшої школи':`Для ${it.target} класу`;
   const box=$('gIn');box.innerHTML='<img alt=""><blockquote></blockquote><div class="who"></div>';
   box.querySelector('img').src=it.img;box.querySelector('blockquote').textContent=it.wish;box.querySelector('.who').textContent='— '+it.name;
   const locked=giftLocked();
@@ -1011,7 +1019,7 @@ function showGo(i){
   const L=show.list.length;show.i=i>=L?-1:i<-1?L-1:i;
   const card=$('showcard');
   if(show.i<0){stage.style.transform=`translate(${left}px,${top}px) scale(1)`;
-    card.innerHTML='<h3></h3><p></p>';card.querySelector('h3').textContent=view==='all'?'Ялинка ЯСНО':`Ялинка ${view} класу`;card.querySelector('p').textContent=`${show.list.length} ${plural(show.list.length,'прикраса','прикраси','прикрас')} і побажання. Дивимось!`;return}
+    card.innerHTML='<h3></h3><p></p>';card.querySelector('h3').textContent=viewTitle(view);card.querySelector('p').textContent=`${show.list.length} ${plural(show.list.length,'прикраса','прикраси','прикрас')} і побажання. Дивимось!`;return}
   const it=items.find(x=>x.code===show.list[show.i]);if(!it||!it.pos){return showGo(show.i+1)}
   const z=it.kind==='g'?1.7:it.kind==='t'?2.4:2.7,mob=W<760,tx=mob?W/2:W*.34,ty=mob?H*.3:H*.5;
   const px=it.pos[0]*sw/600,py=it.pos[1]*sh/860;
