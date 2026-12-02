@@ -14,7 +14,8 @@ window.YALYNKA = {
   maxPerDevice: 3,   /* скільки прикрас може повісити учень з одного пристрою */
   snow: true,        /* сніг і сніжинки */
   lights: true,      /* мигтливі вогники на фоні */
-  goal: 110,         /* скільки прикрас потрібно, щоб ялинка засяяла на повну і був салют (0 = вимкнути) */
+  goal: 110,
+  autoFill: "2026-12-24", /* з цієї дати ялинка сама додає прикраси, яких бракує до цілі ("now" = одразу, "" = ніколи) */         /* скільки прикрас потрібно, щоб ялинка засяяла на повну і був салют (0 = вимкнути) */
   teacherCode: "Bestteacher2026",        /* код, з яким учителі створюють подарунки */
   teacherGiftsFrom: "2026-12-06", /* з якої дати учні можуть відкривати подарунки від учителів ("" = одразу) */
   hpLink: "https://www.youtube.com/results?search_query=Harry+Potter+soundtrack+Christmas+at+Hogwarts" /* куди веде кнопка «Музика з Гаррі Поттера» ("" = сховати кнопку) */
@@ -635,7 +636,16 @@ async function load(){
 }
 
 /* ============ ВИГЛЯД ЯЛИНКИ ============ */
-function allItems(){const base=demo?demoItems():sheetItems,codes=new Set(base.map(i=>i.code));return base.concat(mine.filter(m=>!m.seen&&!codes.has(m.code)).map(clean)).filter(i=>!i.bad)}
+const AUTOW=['Хай новий рік буде світлим і теплим!','Миру, добра і затишку кожній родині ліцею ЯСНО!','Нехай мрії збуваються!','Більше радості, снігу й усмішок!','Щасливого Нового року від Ялинки ЯСНО!','Хай кожен день буде трохи чарівним.'];
+const autoCache=[];
+function autoActive(){const a=String(C.autoFill||'').trim();if(!a||!(+C.goal))return false;if(a==='now')return true;const d=new Date(a+'T00:00:00');return!isNaN(d)&&new Date()>=d}
+function autoItem(i){if(autoCache[i])return autoCache[i];const r=rng(7000+i*31);let it;
+  if(i%9===4)it={shape:'garland',img:randomGarland(8000+i)};else{const d=randomDesign(7000+i*31);it={shape:d.shape,img:toImg(d)}}
+  return autoCache[i]=Object.assign(it,{name:'Ялинка ЯСНО',klas:'',teacher:false,target:'',wish:AUTOW[Math.floor(r()*AUTOW.length)],code:'auto'+i,auto:true,bad:false})}
+function allItems(){const base=demo?demoItems():sheetItems,codes=new Set(base.map(i=>i.code));
+  const list=base.concat(mine.filter(m=>!m.seen&&!codes.has(m.code)).map(clean)).filter(i=>!i.bad);
+  if(autoActive()){const need=(+C.goal)-list.filter(i=>!i.teacher).length;for(let i=0;i<need;i++)list.push(autoItem(i))}
+  return list}
 function readView(){const h=location.hash.slice(1),m=h.match(/^klas-(\d+)$/);view=m&&CLASSES.includes(m[1])?m[1]:'all'}
 const shapeLabel=s=>s==='garland'?'Гірлянда':SH[s].n;
 const escH=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -695,7 +705,7 @@ function showTip(el){
   const pic=tip.querySelector('.pic');
   if(it.shape==='garland')pic.innerHTML=GPREV(it.img);else{const im=new Image();im.alt='';im.src=it.img;pic.appendChild(im)}
   tip.querySelector('b').textContent=it.name;
-  tip.querySelector('small').textContent=(it.klas?it.klas+' клас · ':'')+shapeLabel(it.shape);
+  tip.querySelector('small').textContent=it.auto?'Святковий сюрприз':(it.klas?it.klas+' клас · ':'')+shapeLabel(it.shape);
   const p=tip.querySelector('p');p.textContent=it.wish;p.style.display=it.wish?'':'none';
   const b=el.getBoundingClientRect(),h=tip.parentElement.getBoundingClientRect();
   tip.classList.add('on');const tw=tip.offsetWidth,th=tip.offsetHeight;
@@ -1000,7 +1010,7 @@ function showGo(i){
 }
 function showTick(){clearTimeout(show.timer);if(show.play)show.timer=setTimeout(()=>{showGo(show.i+1);showTick()},show.i<0?4500:7000)}
 function startShow(){
-  render();show.list=items.map(i=>i.code);show.on=true;show.play=true;show.i=-1;
+  render();show.list=items.filter(i=>!i.auto).map(i=>i.code);show.on=true;show.play=true;show.i=-1;
   document.body.classList.add('show');$('shPlay').textContent='Пауза';
   try{document.documentElement.requestFullscreen?.().catch(()=>{})}catch(e){}
   setTimeout(()=>{showGo(-1);showTick()},60);
