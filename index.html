@@ -15,7 +15,7 @@ window.YALYNKA = {
   snow: true,        /* сніг і сніжинки */
   lights: true,      /* мигтливі вогники на фоні */
   goal: 110,
-  autoFill: "2026-12-24", /* з цієї дати ялинка сама додає прикраси, яких бракує до цілі ("now" = одразу, "" = ніколи) */         /* скільки прикрас потрібно, щоб ялинка засяяла на повну і був салют (0 = вимкнути) */
+  autoFill: "", /* дата, з якої ялинка САМА додає прикраси, яких бракує до цілі ("" = лише кнопкою вчителя) */         /* скільки прикрас потрібно, щоб ялинка засяяла на повну і був салют (0 = вимкнути) */
   teacherCode: "Bestteacher2026",        /* код, з яким учителі створюють подарунки */
   teacherGiftsFrom: "2026-12-06", /* з якої дати учні можуть відкривати подарунки від учителів ("" = одразу) */
   hpLink: "https://www.youtube.com/results?search_query=Harry+Potter+soundtrack+Christmas+at+Hogwarts" /* куди веде кнопка «Музика з Гаррі Поттера» ("" = сховати кнопку) */
@@ -213,7 +213,7 @@ textarea{resize:vertical;min-height:70px}
     <p>Створи власну новорічну прикрасу чи гірлянду: намалюй, наліпи, прикрась візерунком і повісь на спільну ялинку ліцею. Натисни на будь-яку іграшку, щоб прочитати побажання.</p>
   </div>
   <button class="cta top" id="open1" type="button">Створити прикрасу</button>
-  <div class="hbar"><span class="chipc" id="countdown"></span><button class="ghost" id="showBtn" type="button">Режим показу</button><span class="music"><button class="ghost" id="musBtn" type="button" aria-pressed="false">Увімкнути музику</button><label class="sr" for="song">Пісня</label><select id="song" class="songsel"></select></span><a class="ghost hp" id="hpBtn" target="_blank" rel="noopener">Музика з «Гаррі Поттера» ↗</a><button class="ghost" id="mineBtn" type="button" hidden>Мої листівки</button></div>
+  <div class="hbar"><span class="chipc" id="countdown"></span><button class="ghost" id="showBtn" type="button">Режим показу</button><span class="music"><button class="ghost" id="musBtn" type="button" aria-pressed="false">Увімкнути музику</button><label class="sr" for="song">Пісня</label><select id="song" class="songsel"></select></span><a class="ghost hp" id="hpBtn" target="_blank" rel="noopener">Музика з «Гаррі Поттера» ↗</a><button class="ghost" id="mineBtn" type="button" hidden>Мої листівки</button><button class="ghost" id="fillBtn" type="button" hidden>Додати прикраси до салюту</button></div>
   <nav class="tabs" id="tabs" aria-label="Ялинки класів"></nav>
 </header>
 
@@ -611,11 +611,13 @@ function parseCSV(t){const rows=[];let row=[],f='',q=false;
     if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
     else if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\n'){row.push(f);rows.push(row);row=[];f=''}else if(c!=='\r')f+=c}
   if(f||row.length){row.push(f);rows.push(row)}return rows}
+let sheetAuto=false,localAuto=false;
 function fromSheet(text){
   const rows=parseCSV(text);if(!rows.length)return[];
   const h=rows[0].map(x=>x.toLowerCase()),col=k=>h.findIndex(x=>x.includes(k));
   const ix={klas:col('клас'),name:col('ім'),shape:col('прикрас'),wish:col('побаж'),code:col('код'),img:col('малюн')};
-  return rows.slice(1).filter(r=>r.some(Boolean)).map((r,i)=>clean({klas:r[ix.klas],name:r[ix.name],shape:r[ix.shape],wish:r[ix.wish],code:r[ix.code]||('row'+i),img:r[ix.img]}));
+  sheetAuto=rows.slice(1).some(r=>String(r[ix.klas]||'').trim().toLowerCase()==='auto');
+  return rows.slice(1).filter(r=>r.some(Boolean)&&String(r[ix.klas]||'').trim().toLowerCase()!=='auto').map((r,i)=>clean({klas:r[ix.klas],name:r[ix.name],shape:r[ix.shape],wish:r[ix.wish],code:r[ix.code]||('row'+i),img:r[ix.img]}));
 }
 function csvUrl(){
   const s=String(C.sheet||'');if(/output=csv/.test(s))return s;
@@ -638,7 +640,7 @@ async function load(){
 /* ============ ВИГЛЯД ЯЛИНКИ ============ */
 const AUTOW=['Хай новий рік буде світлим і теплим!','Миру, добра і затишку кожній родині ліцею ЯСНО!','Нехай мрії збуваються!','Більше радості, снігу й усмішок!','Щасливого Нового року від Ялинки ЯСНО!','Хай кожен день буде трохи чарівним.'];
 const autoCache=[];
-function autoActive(){const a=String(C.autoFill||'').trim();if(!a||!(+C.goal))return false;if(a==='now')return true;const d=new Date(a+'T00:00:00');return!isNaN(d)&&new Date()>=d}
+function autoActive(){if(!(+C.goal))return false;if(sheetAuto||localAuto)return true;const a=String(C.autoFill||'').trim();if(!a)return false;if(a==='now')return true;const d=new Date(a+'T00:00:00');return!isNaN(d)&&new Date()>=d}
 function autoItem(i){if(autoCache[i])return autoCache[i];const r=rng(7000+i*31);let it;
   if(i%9===4)it={shape:'garland',img:randomGarland(8000+i)};else{const d=randomDesign(7000+i*31);it={shape:d.shape,img:toImg(d)}}
   return autoCache[i]=Object.assign(it,{name:'Ялинка ЯСНО',klas:'',teacher:false,target:'',wish:AUTOW[Math.floor(r()*AUTOW.length)],code:'auto'+i,auto:true,bad:false})}
@@ -697,6 +699,7 @@ function render(){
   hideTip();
   if(!$('klas').dataset.touched&&view!=='all'&&!teacher)$('klas').value=view;
   $('mineBtn').hidden=!mine.some(m=>!String(m.klas).startsWith('t-'));
+  $('fillBtn').hidden=!(teacher&&goal&&frac<1&&!autoActive());
 }
 const tip=$('tip');
 function showTip(el){
@@ -759,7 +762,7 @@ function addColor(c){if(st.mode==='gar'){gar.cols.push(c);if(gar.cols.length>6)g
 $('studio').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.role){if(b.dataset.role==='tc'&&!teacher){$('tcLogin').hidden=false;$('tcCode').focus();return}setRole(b.dataset.role==='tc');return}
-  if(b.id==='tcGo'){if($('tcCode').value.trim().toLowerCase()===String(C.teacherCode||'').trim().toLowerCase()&&C.teacherCode){teacher=true;try{sessionStorage.setItem('yalynka-t','1')}catch(e){}$('tcLogin').hidden=true;setRole(true)}else $('tcMsg').textContent='Код не підходить. Уточніть його в адміністрації ліцею.';return}
+  if(b.id==='tcGo'){if($('tcCode').value.trim().toLowerCase()===String(C.teacherCode||'').trim().toLowerCase()&&C.teacherCode){teacher=true;try{sessionStorage.setItem('yalynka-t','1')}catch(e){}$('tcLogin').hidden=true;setRole(true);render()}else $('tcMsg').textContent='Код не підходить. Уточніть його в адміністрації ліцею.';return}
   if(b.dataset.mode){st.mode=b.dataset.mode;ui();redraw()}
   else if(b.dataset.tool){if(b.dataset.tool==='fill'){snap();des.base=st.color;redraw();ui();return}if(b.dataset.tool==='rib'){snap();des.rib=st.color;redraw();return}st.tool=b.dataset.tool;ui()}
   else if(b.dataset.size){st.size=+b.dataset.size;ui()}
@@ -853,6 +856,16 @@ function setRole(t){
   $('go').textContent=t?'Покласти подарунок під ялинку':'Повісити на ялинку';
   $('tcLogin').hidden=true;ui();redraw();
 }
+
+$('fillBtn').onclick=async()=>{
+  const studs=allItems().filter(i=>!i.teacher).length,need=(+C.goal)-studs;if(need<=0)return;
+  $('fillBtn').disabled=true;$('fillBtn').textContent='Додаю…';
+  if(!demo){const pf=prefill();if(pf){const body=new URLSearchParams();const v={KLAS:'auto',NAME:'Ялинка ЯСНО',SHAPE:'auto',CODE:'autofill',WISH:'',DRAW:''};for(const[k,x]of Object.entries(v))if(pf.map[k])body.append(pf.map[k],x);try{await fetch(pf.action,{method:'POST',mode:'no-cors',body})}catch(e){}}}
+  localAuto=true;$('fillBtn').disabled=false;$('fillBtn').textContent='Додати прикраси до салюту';
+  if(view!=='all')location.hash='all';else render();
+  $('status').textContent=`Додано ${need} ${plural(need,'святкову прикрасу','святкові прикраси','святкових прикрас')}. Ялинка сяє!`;
+  document.querySelector('.stage').scrollIntoView({behavior:reduced?'auto':'smooth',block:'start'});
+};
 
 /* ============ ПОДАРУНКИ ВІД УЧИТЕЛІВ ============ */
 let giftOpen=false;
